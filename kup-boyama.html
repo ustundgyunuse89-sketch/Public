@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Küp Boyama Aracı</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#edeae4;font-family:'DM Sans',sans-serif;height:100vh;overflow:hidden;user-select:none;}
+.app{display:flex;height:100vh;}
+
+#three-wrap{
+  flex:1;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 35% 30%,#f5f3ef 0%,#d8d3c8 100%);
+}
+#three-wrap canvas{display:block;width:100%!important;height:100%!important;}
+.hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
+  font-size:.62rem;color:#aaa;letter-spacing:.07em;font-family:'DM Mono',monospace;white-space:nowrap;}
+
+.sidebar{width:210px;background:#fff;border-left:1px solid #e0dbd3;
+  display:flex;flex-direction:column;padding:18px 14px;gap:18px;overflow-y:auto;flex-shrink:0;}
+.logo{font-size:.95rem;font-weight:700;color:#222;letter-spacing:-.02em;}
+.logo span{color:#4f80e1;}
+.sec{font-size:.57rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#c0bab0;margin-bottom:7px;}
+
+.cbtn{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:9px;
+  border:2px solid #f0ede8;background:#fafaf8;cursor:pointer;font-size:.8rem;font-weight:500;
+  transition:all .12s;font-family:'DM Sans',sans-serif;width:100%;margin-bottom:5px;color:#444;}
+.cbtn:hover{border-color:#ddd;}.cbtn.active{border-color:currentColor;}
+.sw{width:13px;height:13px;border-radius:3px;flex-shrink:0;}
+.cbtn.bc{color:#4f80e1;}.cbtn.gc{color:#35a86b;}.cbtn.yc{color:#d49710;}
+.sw-b{background:linear-gradient(135deg,#7aaeff,#3a6be0);}
+.sw-g{background:linear-gradient(135deg,#5dd699,#27995a);}
+.sw-y{background:linear-gradient(135deg,#ffd060,#c98d0a);}
+
+.stat{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;
+  border-radius:7px;background:#fafaf8;border:1px solid #f0ede8;
+  font-family:'DM Mono',monospace;font-size:.74rem;margin-bottom:4px;}
+.sl{display:flex;align-items:center;gap:7px;color:#666;}
+.sd{width:8px;height:8px;border-radius:2px;}
+.sd-b{background:#4f80e1;}.sd-g{background:#35a86b;}.sd-y{background:#d49710;}
+.sn{font-weight:500;color:#222;}
+
+.badge{text-align:center;padding:10px;background:linear-gradient(135deg,#eef3ff,#e4ecff);
+  border-radius:9px;border:1px solid #bdd0ff;}
+.badge .big{font-size:1.8rem;font-weight:700;color:#4f80e1;line-height:1;}
+.badge .lbl{font-size:.58rem;color:#7a9dd4;margin-top:3px;letter-spacing:.08em;font-family:'DM Mono',monospace;}
+
+.fnav-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.fnav{padding:6px 4px;border-radius:6px;border:1px solid #e8e4de;background:#fafaf8;
+  font-size:.67rem;font-weight:500;color:#666;cursor:pointer;text-align:center;
+  transition:all .12s;font-family:'DM Sans',sans-serif;}
+.fnav:hover{border-color:#4f80e1;color:#4f80e1;background:#eef3ff;}
+
+.zoom-row{display:flex;align-items:center;gap:7px;}
+.zbtn{width:25px;height:25px;border-radius:6px;border:1px solid #e8e4de;background:#fafaf8;
+  font-size:1rem;font-weight:700;color:#555;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;flex-shrink:0;transition:all .12s;line-height:1;font-family:'DM Sans',sans-serif;}
+.zbtn:hover{border-color:#4f80e1;color:#4f80e1;background:#eef3ff;}
+.ztrack{flex:1;height:5px;background:#e8e4de;border-radius:99px;position:relative;cursor:pointer;}
+.zfill{position:absolute;left:0;top:0;bottom:0;background:#4f80e1;border-radius:99px;pointer-events:none;}
+.zthumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;
+  border-radius:50%;background:#fff;border:2px solid #4f80e1;
+  box-shadow:0 1px 4px rgba(0,0,0,.15);pointer-events:none;}
+.zval{text-align:center;font-family:'DM Mono',monospace;font-size:.63rem;color:#aaa;margin-top:4px;}
+
+.vbox{padding:9px 11px;border-radius:7px;font-size:.67rem;line-height:1.5;
+  border:1px solid #e8e4de;color:#888;background:#fafaf8;font-family:'DM Mono',monospace;}
+.vbox.ok{background:#f0fdf5;border-color:#86efac;color:#166534;}
+.vbox.err{background:#fff5f5;border-color:#fca5a5;color:#991b1b;}
+
+.btn-p{padding:9px;background:#4f80e1;color:#fff;border:none;border-radius:8px;
+  font-family:'DM Sans',sans-serif;font-size:.78rem;font-weight:700;cursor:pointer;
+  width:100%;margin-bottom:5px;transition:background .12s;}
+.btn-p:hover{background:#3a6ed4;}
+.btn-s{padding:9px;background:#fff;color:#999;border:1px solid #e0dbd3;border-radius:8px;
+  font-family:'DM Sans',sans-serif;font-size:.78rem;cursor:pointer;width:100%;transition:all .12s;}
+.btn-s:hover{color:#666;border-color:#c0bab0;}
+
+#loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-family:'DM Mono',monospace;font-size:.8rem;color:#888;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="three-wrap">
+    <div id="loading">Yükleniyor...</div>
+    <div class="hint">sürükle → döndür &nbsp;·&nbsp; tıkla → boya &nbsp;·&nbsp; scroll → zoom</div>
+  </div>
+
+  <div class="sidebar">
+    <div class="logo">Küp <span>Boyama</span></div>
+    <div>
+      <div class="sec">Renk Seç</div>
+      <button class="cbtn bc active" onclick="setSel('blue')"><div class="sw sw-b"></div>Mavi</button>
+      <button class="cbtn gc" onclick="setSel('green')"><div class="sw sw-g"></div>Yeşil</button>
+      <button class="cbtn yc" onclick="setSel('yellow')"><div class="sw sw-y"></div>Sarı</button>
+    </div>
+    <div>
+      <div class="sec">İstatistik</div>
+      <div class="stat"><span class="sl"><div class="sd sd-b"></div>Mavi</span><span class="sn" id="nb">0</span></div>
+      <div class="stat"><span class="sl"><div class="sd sd-g"></div>Yeşil</span><span class="sn" id="ng">0</span></div>
+      <div class="stat"><span class="sl"><div class="sd sd-y"></div>Sarı</span><span class="sn" id="ny">0</span></div>
+    </div>
+    <div class="badge"><div class="big" id="nb2">0</div><div class="lbl">MAVİ KARE</div></div>
+    <div>
+      <div class="sec">Yüze Git</div>
+      <div class="fnav-grid">
+        <button class="fnav" onclick="goFace('top')">Üst</button>
+        <button class="fnav" onclick="goFace('bottom')">Alt</button>
+        <button class="fnav" onclick="goFace('left')">Sol</button>
+        <button class="fnav" onclick="goFace('right')">Sağ</button>
+        <button class="fnav" onclick="goFace('front')">Ön</button>
+        <button class="fnav" onclick="goFace('back')">Arka</button>
+      </div>
+    </div>
+    <div>
+      <div class="sec">Yakınlaştır</div>
+      <div class="zoom-row">
+        <button class="zbtn" onclick="adjustZoom(-0.5)">−</button>
+        <div class="ztrack" id="zt" onclick="ztClick(event)">
+          <div class="zfill" id="zf"></div>
+          <div class="zthumb" id="zth"></div>
+        </div>
+        <button class="zbtn" onclick="adjustZoom(0.5)">+</button>
+      </div>
+      <div class="zval" id="zv">100%</div>
+    </div>
+    <div>
+      <div class="sec">Kural Kontrolü</div>
+      <div class="vbox" id="vbox">Henüz boyama yapılmadı.</div>
+    </div>
+    <div>
+      <button class="btn-p" onclick="checkRules()">Kuralları Kontrol Et</button>
+      <button class="btn-s" onclick="resetAll()">Sıfırla</button>
+    </div>
+  </div>
+</div>
+
+<!-- Load Three.js from CDN with offline fallback via inline minimal renderer -->
+<script>
+// ─── Try loading Three.js, fall back to inline if unavailable ───
+window._threeLoaded = false;
+
+function initApp() {
+  if (window._threeLoaded) {
+    startThreeApp();
+  } else {
+    startFallbackApp();
+  }
+}
+
+// Inline minimal fallback (Canvas 2D, signed-area backface culling)
+function startFallbackApp() {
+  document.getElementById('loading').style.display='none';
+  const wrap = document.getElementById('three-wrap');
+  const cv = document.createElement('canvas');
+  cv.style.cssText='display:block;width:100%;height:100%;cursor:grab;';
+  wrap.insertBefore(cv, wrap.firstChild);
+  const ctx = cv.getContext('2d');
+
+  function resize(){
+    cv.width=wrap.clientWidth; cv.height=wrap.clientHeight; draw();
+  }
+  window.addEventListener('resize',resize);
+
+  let sel='blue';
+  const FC=Array.from({length:6},()=>Array(9).fill(null));
+  let rotX=0.45,rotY=-0.60,zoom=1.0;
+  let dragX,dragY,didDrag;
+
+  const V=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+
+  function rot(v){
+    let[x,y,z]=v;
+    const cy=Math.cos(rotY),sy=Math.sin(rotY);
+    let rx=x*cy+z*sy,rz=-x*sy+z*cy;
+    const cx=Math.cos(rotX),sx=Math.sin(rotX);
+    return[rx,y*cx-rz*sx,y*sx+rz*cx];
+  }
+  function proj(v){
+    const W=cv.width,H=cv.height,D=4.5,sc=Math.min(W,H)*0.45*zoom;
+    return[W/2+v[0]*sc/(v[2]+D),H/2-v[1]*sc/(v[2]+D)];
+  }
+  function sa2d(a,b,c){return(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+  function l3(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
+
+  // Faces: vi=[TL,TR,BR,BL] from outside, CCW → negative signed area when facing camera
+  const FACES=[
+    {fi:0,vi:[3,2,6,7]},{fi:1,vi:[4,5,1,0]},{fi:2,vi:[7,3,0,4]},
+    {fi:3,vi:[2,6,5,1]},{fi:4,vi:[7,6,5,4]},{fi:5,vi:[2,3,0,1]},
+  ];
+  const FN=[[0,1,0],[0,-1,0],[-1,0,0],[1,0,0],[0,0,1],[0,0,-1]];
+  const L=[0.455,0.758,0.606];
+  function dot3(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+
+  const CLR={
+    blue: {hi:'#8bbeff',mid:'#5b8dee',lo:'#2a55b8',ln:'#1a3888'},
+    green:{hi:'#6de8aa',mid:'#35a86b',lo:'#1a7048',ln:'#0d4a30'},
+    yellow:{hi:'#ffe07a',mid:'#e6a817',lo:'#9e6a00',ln:'#6a4400'},
+    null: {hi:'#ffffff',mid:'#ddd8d0',lo:'#b8b2a8',ln:'#928c84'},
+  };
+  function hr(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+  function mc(a,b,t){const ra=hr(a),rb=hr(b);return`rgb(${Math.round(ra[0]+(rb[0]-ra[0])*t)},${Math.round(ra[1]+(rb[1]-ra[1])*t)},${Math.round(ra[2]+(rb[2]-ra[2])*t)})`;}
+  function shade(col,br){const c=CLR[col]||CLR.null;br=Math.max(0,Math.min(1,br));return br<0.5?mc(c.lo,c.mid,br*2):mc(c.mid,c.hi,(br-0.5)*2);}
+  function lnC(col,br){const c=CLR[col]||CLR.null;return mc(c.ln,c.lo,Math.max(0,Math.min(1,br)));}
+
+  function buildTiles(face){
+    const[TL,TR,BR,BL]=face.vi.map(i=>rot(V[i]));
+    const tiles=[];
+    for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+      const u0=col/3,u1=(col+1)/3,v0=row/3,v1=(row+1)/3;
+      const p00=l3(l3(TL,TR,u0),l3(BL,BR,u0),v0);
+      const p10=l3(l3(TL,TR,u1),l3(BL,BR,u1),v0);
+      const p11=l3(l3(TL,TR,u1),l3(BL,BR,u1),v1);
+      const p01=l3(l3(TL,TR,u0),l3(BL,BR,u0),v1);
+      tiles.push({p3:[p00,p10,p11,p01],p2:[p00,p10,p11,p01].map(proj),fi:face.fi,si:row*3+col});
+    }
+    return tiles;
+  }
+
+  let hitList=[];
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    hitList=[];
+    const visible=[];
+    for(const face of FACES){
+      const rpts=face.vi.map(i=>rot(V[i]));
+      const spts=rpts.map(proj);
+      if(sa2d(spts[0],spts[1],spts[2])<0){
+        const cz=rpts.reduce((s,v)=>s+v[2],0)/4;
+        const rn=rot(FN[face.fi]);
+        const br=0.28+Math.max(0,dot3(rn,L))*0.72;
+        visible.push({...face,cz,br,spts,rpts});
+      }
+    }
+    visible.sort((a,b)=>a.cz-b.cz);
+    const conflicts=getConflicts();
+    for(const face of visible){
+      const tiles=buildTiles(face);
+      for(const t of tiles){
+        const col=FC[t.fi][t.si];
+        const[x0,y0]=t.p2[0],[x2,y2]=t.p2[2];
+        const g=ctx.createLinearGradient(x0,y0,x2,y2);
+        g.addColorStop(0,shade(col,Math.min(1,face.br+0.15)));
+        g.addColorStop(1,shade(col,Math.max(0,face.br-0.10)));
+        ctx.beginPath();t.p2.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));ctx.closePath();
+        ctx.fillStyle=g;ctx.fill();
+        ctx.strokeStyle='rgba(30,24,16,0.82)';ctx.lineWidth=2.2;ctx.stroke();
+        hitList.push(t);
+      }
+      ctx.beginPath();face.spts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));ctx.closePath();
+      ctx.strokeStyle='rgba(20,14,6,0.90)';ctx.lineWidth=3.5;ctx.stroke();
+    }
+    for(const key of conflicts){
+      const[fi,si]=key.split(',').map(Number);
+      const t=hitList.find(q=>q.fi===fi&&q.si===si);
+      if(!t)continue;
+      ctx.beginPath();t.p2.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));ctx.closePath();
+      ctx.strokeStyle='#ef4444';ctx.lineWidth=3.5;ctx.stroke();
+    }
+    updateStats();
+  }
+
+  function getConflicts(){
+    const s=new Set();
+    for(let fi=0;fi<6;fi++)for(let si=0;si<9;si++){
+      const c=FC[fi][si];if(!c)continue;
+      for(const[nf,ns]of neighbors(fi,si))if(FC[nf][ns]===c){s.add(`${fi},${si}`);s.add(`${nf},${ns}`);}
+    }
+    return s;
+  }
+  function neighbors(fi,si){
+    const row=Math.floor(si/3),col=si%3,nb=[];
+    for(const[dr,dc]of[[0,1],[0,-1],[1,0],[-1,0]]){const nr=row+dr,nc=col+dc;if(nr>=0&&nr<3&&nc>=0&&nc<3)nb.push([fi,nr*3+nc]);}
+    const EA={
+      0:{top:[5,(r,c)=>[0,2-c]],bottom:[4,(r,c)=>[0,c]],left:[2,(r,c)=>[0,r]],right:[3,(r,c)=>[0,2-r]]},
+      1:{top:[4,(r,c)=>[2,c]],bottom:[5,(r,c)=>[2,2-c]],left:[2,(r,c)=>[2,2-r]],right:[3,(r,c)=>[2,r]]},
+      2:{top:[0,(r,c)=>[c,0]],bottom:[1,(r,c)=>[2-c,0]],left:[5,(r,c)=>[r,2]],right:[4,(r,c)=>[r,0]]},
+      3:{top:[0,(r,c)=>[2-c,2]],bottom:[1,(r,c)=>[c,2]],left:[4,(r,c)=>[r,2]],right:[5,(r,c)=>[r,0]]},
+      4:{top:[0,(r,c)=>[2,c]],bottom:[1,(r,c)=>[0,c]],left:[2,(r,c)=>[r,2]],right:[3,(r,c)=>[r,0]]},
+      5:{top:[0,(r,c)=>[0,2-c]],bottom:[1,(r,c)=>[2,2-c]],left:[3,(r,c)=>[r,2]],right:[2,(r,c)=>[r,0]]},
+    };
+    const add=d=>{const[nf,fn]=EA[fi][d];const[nr,nc]=fn(row,col);nb.push([nf,nr*3+nc]);};
+    if(row===0)add('top');if(row===2)add('bottom');if(col===0)add('left');if(col===2)add('right');
+    return nb;
+  }
+  function updateStats(){
+    let b=0,g=0,y=0;
+    FC.forEach(f=>f.forEach(c=>{if(c==='blue')b++;else if(c==='green')g++;else if(c==='yellow')y++;}));
+    document.getElementById('nb').textContent=b;
+    document.getElementById('ng').textContent=g;
+    document.getElementById('ny').textContent=y;
+    document.getElementById('nb2').textContent=b;
+  }
+
+  function pip(p,q){
+    function cr(o,a,b){return(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);}
+    function inT(pt,a,b,c){const d1=cr(pt,a,b),d2=cr(pt,b,c),d3=cr(pt,c,a);return!((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0));}
+    return inT(p,...q.slice(0,3))||inT(p,q[0],q[2],q[3]);
+  }
+  function handleClick(e){
+    const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+    for(let i=hitList.length-1;i>=0;i--){
+      if(pip([mx,my],hitList[i].p2)){
+        const{fi,si}=hitList[i];FC[fi][si]=FC[fi][si]===sel?null:sel;draw();_checkRules(false);return;
+      }
+    }
+  }
+
+  // Drag
+  cv.addEventListener('mousedown',e=>{
+    dragX=e.clientX;dragY=e.clientY;didDrag=false;cv.style.cursor='grabbing';
+    const mm=ev=>{const dx=ev.clientX-dragX,dy=ev.clientY-dragY;if(Math.abs(dx)>2||Math.abs(dy)>2)didDrag=true;rotY+=dx*0.010;rotX+=dy*0.010;dragX=ev.clientX;dragY=ev.clientY;draw();};
+    const mu=ev=>{window.removeEventListener('mousemove',mm);window.removeEventListener('mouseup',mu);cv.style.cursor='grab';if(!didDrag)handleClick(ev);};
+    window.addEventListener('mousemove',mm);window.addEventListener('mouseup',mu);
+  });
+  let pinch=null;
+  cv.addEventListener('touchstart',e=>{e.preventDefault();if(e.touches.length===1){dragX=e.touches[0].clientX;dragY=e.touches[0].clientY;didDrag=false;}if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:false});
+  cv.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches.length===1){const dx=e.touches[0].clientX-dragX,dy=e.touches[0].clientY-dragY;if(Math.abs(dx)>2||Math.abs(dy)>2)didDrag=true;rotY+=dx*0.010;rotX+=dy*0.010;dragX=e.touches[0].clientX;dragY=e.touches[0].clientY;draw();}if(e.touches.length===2&&pinch){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);_setZoom(zoom*d/pinch);pinch=d;}},{passive:false});
+  cv.addEventListener('touchend',e=>{if(e.touches.length<2)pinch=null;if(!didDrag&&e.changedTouches.length===1)handleClick(e.changedTouches[0]);},{passive:false});
+  cv.addEventListener('wheel',e=>{e.preventDefault();_setZoom(zoom-e.deltaY*0.001);},{passive:false});
+
+  const ZN=0.3,ZX=3.0;
+  function _setZoom(z){
+    zoom=Math.max(ZN,Math.min(ZX,z));
+    const p=(zoom-ZN)/(ZX-ZN);
+    document.getElementById('zf').style.width=(p*100)+'%';
+    document.getElementById('zth').style.left=(p*100)+'%';
+    document.getElementById('zv').textContent=Math.round(zoom*100)+'%';
+    draw();
+  }
+
+  function _checkRules(loud=true){
+    const c=getConflicts(),vb=document.getElementById('vbox');
+    const tot=FC.flat().filter(Boolean).length;
+    if(!tot){vb.className='vbox';vb.textContent='Henüz boyama yapılmadı.';return;}
+    if(!c.size){if(loud){vb.className='vbox ok';vb.textContent='✓ Kural ihlali yok! Tüm renkler doğru.';}}
+    else{vb.className='vbox err';vb.textContent=`✗ ${c.size} kare çakışıyor (kırmızı çerçeve).`;}
+    draw();
+  }
+
+  // Expose global functions for sidebar buttons
+  window.setSel=c=>{sel=c;document.querySelectorAll('.cbtn').forEach(b=>b.classList.remove('active'));document.querySelector('.'+c[0]+'c').classList.add('active');};
+  window.checkRules=()=>_checkRules(true);
+  window.resetAll=()=>{for(let i=0;i<6;i++)FC[i].fill(null);document.getElementById('vbox').className='vbox';document.getElementById('vbox').textContent='Henüz boyama yapılmadı.';draw();};
+  window.adjustZoom=d=>_setZoom(zoom+d*0.15);
+  window.ztClick=e=>{const r=document.getElementById('zt').getBoundingClientRect();_setZoom(ZN+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*(ZX-ZN));};
+  window.goFace=name=>{
+    const T={top:[-Math.PI/2,0],bottom:[Math.PI/2,0],front:[0,0],back:[0,Math.PI],left:[0,Math.PI/2],right:[0,-Math.PI/2]};
+    const[tx,ty]=T[name],sx=rotX,sy=rotY,t0=performance.now(),D=380;
+    const go=now=>{const t=Math.min(1,(now-t0)/D),e=t<.5?2*t*t:-1+(4-2*t)*t;rotX=sx+(tx-sx)*e;rotY=sy+(ty-sy)*e;draw();if(t<1)requestAnimationFrame(go);};
+    requestAnimationFrame(go);
+  };
+  (()=>{
+    const tr=document.getElementById('zt');
+    tr.addEventListener('mousedown',e=>{
+      e.stopPropagation();const r=tr.getBoundingClientRect();
+      const mm=ev=>{_setZoom(ZN+Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*(ZX-ZN));};
+      const mu=()=>{window.removeEventListener('mousemove',mm);window.removeEventListener('mouseup',mu);};
+      window.addEventListener('mousemove',mm);window.addEventListener('mouseup',mu);
+    });
+  })();
+
+  _setZoom(1.0);
+  resize();
+}
+
+// ─── Three.js version (when online) ────────────────────────────
+function startThreeApp(){
+  document.getElementById('loading').style.display='none';
+  const THREE=window.THREE;
+  const wrap=document.getElementById('three-wrap');
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(window.devicePixelRatio);
+  wrap.insertBefore(renderer.domElement,wrap.firstChild);
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(40,1,0.1,100);
+  camera.position.set(0,0,9);
+  scene.add(new THREE.AmbientLight(0xffffff,0.55));
+  const sun=new THREE.DirectionalLight(0xffffff,0.9);sun.position.set(5,8,6);scene.add(sun);
+  const fill=new THREE.DirectionalLight(0xffffff,0.25);fill.position.set(-4,-2,3);scene.add(fill);
+
+  function onResize(){const W=wrap.clientWidth,H=wrap.clientHeight;renderer.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();}
+  window.addEventListener('resize',onResize);onResize();
+
+  const FC=Array.from({length:6},()=>Array(9).fill(null));
+  let sel='blue';
+  const PALETTE={blue:0x5b8dee,green:0x35a86b,yellow:0xe6a817,null:0xe8e4de};
+  const CUBE_SIZE=3,TILE_SIZE=1.0,GAP=0.10,OFFSET=0.001;
+  const cubeGroup=new THREE.Group();scene.add(cubeGroup);
+  const boxGeo=new THREE.BoxGeometry(CUBE_SIZE,CUBE_SIZE,CUBE_SIZE);
+  // Dark box base so gaps between tiles show as dark grid lines
+  cubeGroup.add(new THREE.Mesh(boxGeo,new THREE.MeshLambertMaterial({color:0x1a1612})));
+  cubeGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo),new THREE.LineBasicMaterial({color:0x111111,linewidth:2})));
+
+  const FACE_DEFS=[
+    {fi:4,normal:new THREE.Vector3(0,0,1),euler:new THREE.Euler(0,0,0),uAxis:new THREE.Vector3(1,0,0),vAxis:new THREE.Vector3(0,1,0)},
+    {fi:5,normal:new THREE.Vector3(0,0,-1),euler:new THREE.Euler(0,Math.PI,0),uAxis:new THREE.Vector3(-1,0,0),vAxis:new THREE.Vector3(0,1,0)},
+    {fi:3,normal:new THREE.Vector3(1,0,0),euler:new THREE.Euler(0,Math.PI/2,0),uAxis:new THREE.Vector3(0,0,-1),vAxis:new THREE.Vector3(0,1,0)},
+    {fi:2,normal:new THREE.Vector3(-1,0,0),euler:new THREE.Euler(0,-Math.PI/2,0),uAxis:new THREE.Vector3(0,0,1),vAxis:new THREE.Vector3(0,1,0)},
+    {fi:0,normal:new THREE.Vector3(0,1,0),euler:new THREE.Euler(-Math.PI/2,0,0),uAxis:new THREE.Vector3(1,0,0),vAxis:new THREE.Vector3(0,0,1)},
+    {fi:1,normal:new THREE.Vector3(0,-1,0),euler:new THREE.Euler(Math.PI/2,0,0),uAxis:new THREE.Vector3(1,0,0),vAxis:new THREE.Vector3(0,0,-1)},
+  ];
+  const tileMeshes=Array.from({length:6},()=>Array(9).fill(null));
+  const tileMats=Array.from({length:6},()=>Array(9).fill(null));
+  const tileGeo=new THREE.PlaneGeometry(TILE_SIZE-GAP,TILE_SIZE-GAP);
+  for(const fd of FACE_DEFS){
+    const fc=fd.normal.clone().multiplyScalar(CUBE_SIZE/2);
+    for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+      const si=row*3+col,uO=(col-1)*TILE_SIZE,vO=(1-row)*TILE_SIZE;
+      const mat=new THREE.MeshLambertMaterial({color:PALETTE.null,side:THREE.FrontSide});
+      tileMats[fd.fi][si]=mat;
+      const mesh=new THREE.Mesh(tileGeo,mat);
+      mesh.position.copy(fc.clone().addScaledVector(fd.uAxis,uO).addScaledVector(fd.vAxis,vO).addScaledVector(fd.normal,OFFSET));
+      mesh.rotation.copy(fd.euler);
+      mesh.userData={fi:fd.fi,si};
+      cubeGroup.add(mesh);tileMeshes[fd.fi][si]=mesh;
+    }
+  }
+  const conflictMeshes=new Map();
+  function updateConflicts(){
+    conflictMeshes.forEach(m=>cubeGroup.remove(m));conflictMeshes.clear();
+    for(const key of getConflicts()){
+      const[fi,si]=key.split(',').map(Number);
+      const fd=FACE_DEFS.find(f=>f.fi===fi);
+      const row=Math.floor(si/3),col=si%3,uO=(col-1)*TILE_SIZE,vO=(1-row)*TILE_SIZE;
+      const fc=fd.normal.clone().multiplyScalar(CUBE_SIZE/2+OFFSET*3);
+      const eg=new THREE.EdgesGeometry(new THREE.PlaneGeometry(TILE_SIZE-GAP,TILE_SIZE-GAP));
+      const el=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xef4444}));
+      el.position.copy(fc.clone().addScaledVector(fd.uAxis,uO).addScaledVector(fd.vAxis,vO));
+      el.rotation.copy(fd.euler);cubeGroup.add(el);conflictMeshes.set(key,el);
+    }
+  }
+  let rotX=0.45,rotY=-0.60,tRX=0.45,tRY=-0.60,camDist=9,tCD=9;
+  const CAM_MIN=4,CAM_MAX=20;
+  function updateCam(){camera.position.set(0,0,camDist);cubeGroup.rotation.x=rotX;cubeGroup.rotation.y=rotY;}
+  function animate(){requestAnimationFrame(animate);rotX+=(tRX-rotX)*0.12;rotY+=(tRY-rotY)*0.12;camDist+=(tCD-camDist)*0.12;updateCam();renderer.render(scene,camera);}
+  animate();
+  let dragX,dragY,isDrag=false,didDrag=false;
+  renderer.domElement.addEventListener('mousedown',e=>{dragX=e.clientX;dragY=e.clientY;isDrag=true;didDrag=false;renderer.domElement.style.cursor='grabbing';});
+  window.addEventListener('mousemove',e=>{if(!isDrag)return;const dx=e.clientX-dragX,dy=e.clientY-dragY;if(Math.abs(dx)>2||Math.abs(dy)>2)didDrag=true;tRY+=dx*0.010;tRX+=dy*0.010;dragX=e.clientX;dragY=e.clientY;});
+  window.addEventListener('mouseup',e=>{if(!isDrag)return;isDrag=false;renderer.domElement.style.cursor='grab';if(!didDrag)handleClick(e);});
+  let tpDist=null;
+  renderer.domElement.addEventListener('touchstart',e=>{e.preventDefault();if(e.touches.length===1){dragX=e.touches[0].clientX;dragY=e.touches[0].clientY;isDrag=true;didDrag=false;}if(e.touches.length===2)tpDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:false});
+  renderer.domElement.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches.length===1&&isDrag){const dx=e.touches[0].clientX-dragX,dy=e.touches[0].clientY-dragY;if(Math.abs(dx)>2||Math.abs(dy)>2)didDrag=true;tRY+=dx*0.010;tRX+=dy*0.010;dragX=e.touches[0].clientX;dragY=e.touches[0].clientY;}if(e.touches.length===2&&tpDist){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);_setZoom(camDist*(tpDist/d));tpDist=d;}},{passive:false});
+  renderer.domElement.addEventListener('touchend',e=>{if(e.touches.length<2)tpDist=null;if(!didDrag&&e.changedTouches.length===1)handleClick(e.changedTouches[0]);isDrag=false;},{passive:false});
+  renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();_setZoom(tCD+e.deltaY*0.02);},{passive:false});
+  const ray=new THREE.Raycaster(),m2=new THREE.Vector2();
+  function handleClick(e){
+    const rect=renderer.domElement.getBoundingClientRect();
+    m2.x=((e.clientX-rect.left)/rect.width)*2-1;m2.y=-((e.clientY-rect.top)/rect.height)*2+1;
+    ray.setFromCamera(m2,camera);
+    const tiles=[];for(let fi=0;fi<6;fi++)for(let si=0;si<9;si++)tiles.push(tileMeshes[fi][si]);
+    const hits=ray.intersectObjects(tiles);if(!hits.length)return;
+    const{fi,si}=hits[0].object.userData;
+    FC[fi][si]=FC[fi][si]===sel?null:sel;
+    tileMats[fi][si].color.setHex(PALETTE[FC[fi][si]]??PALETTE.null);
+    updateConflicts();_checkRules(false);updateStats();
+  }
+  function getConflicts(){
+    const s=new Set();
+    for(let fi=0;fi<6;fi++)for(let si=0;si<9;si++){const c=FC[fi][si];if(!c)continue;for(const[nf,ns]of neighbors(fi,si))if(FC[nf][ns]===c){s.add(`${fi},${si}`);s.add(`${nf},${ns}`);}}
+    return s;
+  }
+  function neighbors(fi,si){
+    const row=Math.floor(si/3),col=si%3,nb=[];
+    for(const[dr,dc]of[[0,1],[0,-1],[1,0],[-1,0]]){const nr=row+dr,nc=col+dc;if(nr>=0&&nr<3&&nc>=0&&nc<3)nb.push([fi,nr*3+nc]);}
+    const EA={0:{top:[5,(r,c)=>[0,2-c]],bottom:[4,(r,c)=>[0,c]],left:[2,(r,c)=>[0,r]],right:[3,(r,c)=>[0,2-r]]},1:{top:[4,(r,c)=>[2,c]],bottom:[5,(r,c)=>[2,2-c]],left:[2,(r,c)=>[2,2-r]],right:[3,(r,c)=>[2,r]]},2:{top:[0,(r,c)=>[c,0]],bottom:[1,(r,c)=>[2-c,0]],left:[5,(r,c)=>[r,2]],right:[4,(r,c)=>[r,0]]},3:{top:[0,(r,c)=>[2-c,2]],bottom:[1,(r,c)=>[c,2]],left:[4,(r,c)=>[r,2]],right:[5,(r,c)=>[r,0]]},4:{top:[0,(r,c)=>[2,c]],bottom:[1,(r,c)=>[0,c]],left:[2,(r,c)=>[r,2]],right:[3,(r,c)=>[r,0]]},5:{top:[0,(r,c)=>[0,2-c]],bottom:[1,(r,c)=>[2,2-c]],left:[3,(r,c)=>[r,2]],right:[2,(r,c)=>[r,0]]}};
+    const add=d=>{const[nf,fn]=EA[fi][d];const[nr,nc]=fn(row,col);nb.push([nf,nr*3+nc]);};
+    if(row===0)add('top');if(row===2)add('bottom');if(col===0)add('left');if(col===2)add('right');
+    return nb;
+  }
+  function updateStats(){let b=0,g=0,y=0;FC.forEach(f=>f.forEach(c=>{if(c==='blue')b++;else if(c==='green')g++;else if(c==='yellow')y++;}));document.getElementById('nb').textContent=b;document.getElementById('ng').textContent=g;document.getElementById('ny').textContent=y;document.getElementById('nb2').textContent=b;}
+  function _checkRules(loud=true){const c=getConflicts(),vb=document.getElementById('vbox');const tot=FC.flat().filter(Boolean).length;if(!tot){vb.className='vbox';vb.textContent='Henüz boyama yapılmadı.';return;}if(!c.size){if(loud){vb.className='vbox ok';vb.textContent='✓ Kural ihlali yok! Tüm renkler doğru.';}}else{vb.className='vbox err';vb.textContent=`✗ ${c.size} kare çakışıyor.`;}updateConflicts();}
+  function _setZoom(d){tCD=Math.max(CAM_MIN,Math.min(CAM_MAX,d));const p=1-(tCD-CAM_MIN)/(CAM_MAX-CAM_MIN);document.getElementById('zf').style.width=(p*100)+'%';document.getElementById('zth').style.left=(p*100)+'%';document.getElementById('zv').textContent=Math.round(p*100+30)+'%';}
+
+  window.setSel=c=>{sel=c;document.querySelectorAll('.cbtn').forEach(b=>b.classList.remove('active'));document.querySelector('.'+c[0]+'c').classList.add('active');};
+  window.checkRules=()=>_checkRules(true);
+  window.resetAll=()=>{for(let fi=0;fi<6;fi++)for(let si=0;si<9;si++){FC[fi][si]=null;tileMats[fi][si].color.setHex(PALETTE.null);}updateConflicts();document.getElementById('vbox').className='vbox';document.getElementById('vbox').textContent='Henüz boyama yapılmadı.';updateStats();};
+  window.adjustZoom=d=>_setZoom(tCD-d*0.5);
+  window.ztClick=e=>{const r=document.getElementById('zt').getBoundingClientRect();_setZoom(CAM_MAX-(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*(CAM_MAX-CAM_MIN)));};
+  window.goFace=name=>{const T={top:[-Math.PI/2,0],bottom:[Math.PI/2,0],front:[0,0],back:[0,Math.PI],left:[0,Math.PI/2],right:[0,-Math.PI/2]};const[tx,ty]=T[name];tRX=tx;tRY=ty;};
+  (()=>{const tr=document.getElementById('zt');tr.addEventListener('mousedown',e=>{e.stopPropagation();const r=tr.getBoundingClientRect();const mm=ev=>{_setZoom(CAM_MAX-(Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*(CAM_MAX-CAM_MIN)));};const mu=()=>{window.removeEventListener('mousemove',mm);window.removeEventListener('mouseup',mu);};window.addEventListener('mousemove',mm);window.addEventListener('mouseup',mu);});})();
+
+  _setZoom(9);updateStats();
+}
+
+// ─── Load Three.js with timeout fallback ───────────────────────
+const script=document.createElement('script');
+script.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+script.onload=()=>{window._threeLoaded=true;initApp();};
+script.onerror=()=>{initApp();};  // CDN failed → use Canvas 2D fallback
+document.head.appendChild(script);
+// Safety timeout: if CDN hangs for >3s, start anyway
+setTimeout(()=>{if(!window._threeLoaded)initApp();},3000);
+</script>
+</body>
+</html>
